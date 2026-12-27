@@ -1,6 +1,6 @@
 {
-  "name": "pl-l4-chorobowe",
-  "short_name": "pl-l4-chorobowe",
+  "name": "PL Sick Leave L4 Pay Calc",
+  "short_name": "L4 Pay PL",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

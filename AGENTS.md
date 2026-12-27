@@ -22,4 +22,7 @@
 
 ## 本專案特有需求
 
-由接手 AI 依需求填入。
+- **地區與分類**：**(A) 類硬法規地區限定 App**，ISO 3166-1 alpha-2 `data-region="PL"`（Poland，依 `languages.md` 歸類）。
+- **語系政策（R127）**：`v001 · Beta` 期採雙語 `[pl, en]`，首選不支援時一律回退 `en`；`<select id="language">` 強制收折進「？」彈窗頂端，嚴禁置於 `<header>`，維持手機頂列單行 `≤ 56px`。摘除 `Beta` 轉正式版前須補齊全 18 語 UI 與過 `PERSONA-QA`。
+- **法規與安全（R130 / R053 / R110）**：`calc.js` 導出 `LAW_META`（`region: 'PL'`、`taxYear: '2025-2026'`、`reviewDue: '2027-01-01'`）；過期顯示黃色警示條並維持開放試算；結果旁與「？」內須備齊免責三要素；純個人敏感薪資工具 `#share` 收進「？」頂端（R053），`#moreApps` 放「？」底部（R110）。
+- **運算與列印（R132 / R161）**：全金額採整數 grosze 運算確保零尾差守恆；日期區間採 `Date.UTC()` 免疫 DST；`style.css` 將 `[hidden]` 限縮於 `@media screen` 確保任意分頁皆可直出 A4 表單。

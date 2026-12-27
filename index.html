@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="PL">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="pl-l4-chorobowe — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Poland L4 sick leave pay calculator: 80% standard or 100% pregnancy/accident on 12-month average gross minus 13.71% ZUS, 33/14-day employer vs ZUS split. 100% offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="pl-l4-chorobowe">
-  <meta property="og:description" content="pl-l4-chorobowe — a simple offline counter for phones, tablets and desktops.">
-  <title>pl-l4-chorobowe</title>
+  <meta property="og:title" content="PL Sick Leave L4 Pay Calc (Poland)">
+  <meta property="og:description" content="Calculate Polish L4 sick leave pay (80% / 100%, −13.71% ZUS, 33/14 days employer vs ZUS) offline.">
+  <title>PL Sick Leave L4 Pay Calc</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,246 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">pl-l4-chorobowe</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="app-header">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">L4 Sick Leave Pay</strong>
+          <span class="region-pill" dir="ltr" data-text="regionBadge">PL Only</span>
+        </div>
+        <small class="meta-ver" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewBanner" class="review-banner" role="status" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r="0.8" fill="currentColor" stroke="none"/></svg>
+      <span data-text="lawReviewBanner">Tax year 2025–2026 rates shown (review due 2027-01-01). Verify with the latest official ZUS announcement.</span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="inputsCard" data-text="tabCalc">Calculator</button>
+      <button id="tabSheet" type="button" role="tab" aria-selected="false" aria-controls="sheetCard" data-text="tabSheet">Breakdown &amp; A4</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="heroCard" class="card hero-card is-calc-tab" aria-live="polite">
+        <div class="hero-head">
+          <span class="label" data-text="heroLabel">Estimated L4 Gross Benefit</span>
+          <span id="payerBadge" class="status-pill is-employer" data-text="payerEmployer">Employer pays 100%</span>
+        </div>
+        <div class="hero-main-row">
+          <output id="heroOutput" class="tabular" dir="ltr">0,00 PLN</output>
+          <span id="heroDaily" class="daily-chip tabular" dir="ltr"></span>
+        </div>
+        <div class="split-bar" aria-hidden="true">
+          <div id="barEmployer" class="bar-emp"></div>
+          <div id="barZus" class="bar-zus"></div>
+        </div>
+        <div class="quota-line tabular">
+          <span id="quotaText"></span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span data-text="statBase">Calc base (−13.71% ZUS)</span>
+            <strong id="valBase" class="tabular" dir="ltr">0,00 PLN</strong>
+          </div>
+          <div class="stat-box">
+            <span data-text="statEmployer">Employer (Art. 92 KP)</span>
+            <strong id="valEmployer" class="tabular emp-ink" dir="ltr">0,00 PLN</strong>
+            <small id="daysEmployer" class="tabular" dir="ltr">0 d</small>
+          </div>
+          <div class="stat-box">
+            <span data-text="statZus">ZUS benefit (Zasiłek)</span>
+            <strong id="valZus" class="tabular zus-ink" dir="ltr">0,00 PLN</strong>
+            <small id="daysZus" class="tabular" dir="ltr">0 d</small>
+          </div>
+          <div class="stat-box">
+            <span data-text="statAfterNfz">After 9% NFZ (before PIT)</span>
+            <strong id="valAfterNfz" class="tabular" dir="ltr">0,00 PLN</strong>
+          </div>
+        </div>
+      </section>
+
+      <section id="inputsCard" class="card controls-card is-calc-tab">
+        <div class="field">
+          <label for="grossInput" class="field-label" data-text="grossLabel">12-month avg gross salary (PLN / mo)</label>
+          <div class="stepper">
+            <button id="grossDown" type="button" aria-label="−500 PLN">−500</button>
+            <input id="grossInput" size="1" type="text" inputmode="decimal" autocomplete="off" value="8000" dir="ltr">
+            <button id="grossUp" type="button" aria-label="+500 PLN">+500</button>
+          </div>
+          <div class="chip-row" role="group" aria-label="Salary presets">
+            <button type="button" class="chip-btn" data-gross="4806">4 806</button>
+            <button type="button" class="chip-btn" data-gross="6500">6 500</button>
+            <button type="button" class="chip-btn" data-gross="8000">8 000</button>
+            <button type="button" class="chip-btn" data-gross="10000">10 000</button>
+            <button type="button" class="chip-btn" data-gross="14000">14 000</button>
+          </div>
+          <details id="monthsDetails" class="sub-details">
+            <summary data-text="monthsToggle">12-month salaries &amp; Art. 45 floor</summary>
+            <div class="details-body">
+              <p class="muted-note" data-text="monthsHint"></p>
+              <label class="check-row">
+                <input id="useMonthlyCheck" type="checkbox">
+                <span data-text="useMonthlyToggle">Compute average from monthly breakdown below</span>
+              </label>
+              <div id="monthsGrid" class="months-grid"></div>
+              <label class="check-row">
+                <input id="minFloorCheck" type="checkbox">
+                <span data-text="minFloorToggle">Apply Art. 45 full-time minimum base floor</span>
+              </label>
+              <div id="minFloorOpts" class="floor-opts" hidden>
+                <label class="mini-field">
+                  <span data-text="minWageYearLabel">Minimum wage year</span>
+                  <select id="minWageYearSelect">
+                    <option value="2026">2026 (4 806 PLN)</option>
+                    <option value="2025">2025 (4 666 PLN)</option>
+                  </select>
+                </label>
+                <label class="mini-field">
+                  <span data-text="fteLabel">FTE %</span>
+                  <input id="fteInput" size="1" type="number" min="1" max="100" step="1" value="100" dir="ltr">
+                </label>
+              </div>
+              <p id="minFloorBanner" class="inline-info" hidden></p>
+            </div>
+          </details>
+        </div>
+
+        <div class="field">
+          <label for="daysInput" class="field-label" data-text="daysLabel">L4 sick leave duration (calendar days)</label>
+          <div class="stepper">
+            <button id="daysDown" type="button" aria-label="−1 day">−1</button>
+            <input id="daysInput" size="1" type="number" inputmode="numeric" min="0" max="366" step="1" value="10" dir="ltr">
+            <button id="daysUp" type="button" aria-label="+1 day">+1</button>
+          </div>
+          <div class="chip-row" role="group" aria-label="Duration presets">
+            <button type="button" class="chip-btn" data-days="5">5d</button>
+            <button type="button" class="chip-btn" data-days="10">10d</button>
+            <button type="button" class="chip-btn" data-days="14">14d</button>
+            <button type="button" class="chip-btn" data-days="30">30d</button>
+            <button type="button" class="chip-btn" data-days="45">45d</button>
+          </div>
+          <details id="dateDetails" class="sub-details">
+            <summary data-text="dateToggle">Calculate days by L4 start &amp; end dates (UTC)</summary>
+            <div class="details-body">
+              <label class="check-row">
+                <input id="useDatesCheck" type="checkbox">
+                <span data-text="useDatesToggle">Use exact L4 date range below</span>
+              </label>
+              <div class="date-grid">
+                <label class="mini-field">
+                  <span data-text="dateStart">Start date</span>
+                  <input id="startDateInput" size="1" type="date" dir="ltr">
+                </label>
+                <label class="mini-field">
+                  <span data-text="dateEnd">End date</span>
+                  <input id="endDateInput" size="1" type="date" dir="ltr">
+                </label>
+              </div>
+              <p id="dateRangeError" class="inline-info" data-text="dateRangeInvalid" hidden></p>
+            </div>
+          </details>
+        </div>
+
+        <div class="two-switches">
+          <div class="field">
+            <span class="field-label" data-text="rateLabel">Benefit rate (% of base)</span>
+            <div class="seg-group" role="group" aria-label="Benefit rate">
+              <button id="rate80Btn" type="button" class="seg-btn" aria-pressed="true" data-text="rate80">80% · Standard illness</button>
+              <button id="rate100Btn" type="button" class="seg-btn" aria-pressed="false" data-text="rate100">100% · Pregnancy (B) / Accident</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-text="ageLabel">Employee age rule (employer day cap)</span>
+            <div class="seg-group" role="group" aria-label="Employee age rule">
+              <button id="ageUnder50Btn" type="button" class="seg-btn" aria-pressed="true" data-text="ageUnder50">&lt; 50 yrs · first 33 days</button>
+              <button id="age50PlusBtn" type="button" class="seg-btn" aria-pressed="false" data-text="age50Plus">≥ 50 yrs · first 14 days</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="priorInput" class="field-label" data-text="priorLabel">Prior L4 days already used this year</label>
+          <div class="stepper">
+            <button id="priorDown" type="button" aria-label="−1 prior day">−1</button>
+            <input id="priorInput" size="1" type="number" inputmode="numeric" min="0" max="366" step="1" value="0" dir="ltr">
+            <button id="priorUp" type="button" aria-label="+1 prior day">+1</button>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="sampleBtn" type="button" class="btn-secondary">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+            <span data-text="btnSample">Sample</span>
+          </button>
+          <button id="copyBtn" type="button" class="btn-secondary">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="btnCopy">Copy summary</span>
+          </button>
+          <button id="resetBtn" type="button" class="btn-ghost" data-text="btnReset">Reset</button>
+        </div>
+        <p class="disclaimer" data-text="disclaimerShort"></p>
+      </section>
+
+      <section id="sheetCard" class="card sheet-card is-sheet-tab">
+        <div class="sheet-head">
+          <div>
+            <h1 class="sheet-title" data-text="sheetTitle">L4 Sick Leave Pay Statement</h1>
+            <p class="sheet-sub" data-text="sheetSubtitle">Poland · Art. 92 KP &amp; Sickness Benefit Act (ZUS)</p>
+          </div>
+          <div class="sheet-actions">
+            <button id="printBtn" type="button" class="btn-primary">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>
+              <span data-text="btnPrint">Print / Save A4</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th data-text="stepCol">Calculation step</th>
+                <th data-text="formulaCol">Basis / Formula</th>
+                <th class="num" data-text="amountCol">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+
+        <p class="disclaimer sheet-disclaimer" data-text="disclaimerShort"></p>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
-    <div class="lang-row">
-      <label for="language" data-text="language">Language</label>
-      <select id="language" aria-label="Language"></select>
+
+    <div class="dialog-controls">
+      <div class="lang-wrap">
+        <label for="language" class="sr-only" data-text="language">Language</label>
+        <select id="language" aria-label="Language"></select>
+      </div>
+      <button id="share" type="button" data-text="share">Share</button>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Polish L4 Legal Rules (2025–2026)</h3>
+      <p><strong data-text="rulesLeadLabel">Base &amp; Daily Rate:</strong> <span data-text="rulesLead"></span></p>
+      <p><strong data-text="rulesSplitLabel">Employer vs ZUS Split:</strong> <span data-text="rulesSplit"></span></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="disclaimerHeading">Applicable Region &amp; Disclaimer</h3>
+      <p><strong data-text="disclaimerScopeLabel">Scope &amp; Notice:</strong> <span data-text="disclaimerFull"></span></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,15 +287,20 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-l4-chorobowe&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pl-l4-chorobowe&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

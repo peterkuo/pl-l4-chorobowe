@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,18 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A)-class PL region-locked pl + en languages, complete labels and fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['en', 'pl']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], lang + ' ' + field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['pl-PL', 'en-US']), 'pl');
+  assert.equal(detectLanguage(['en-GB', 'pl']), 'en');
+  assert.equal(detectLanguage(['de-DE', 'pl-PL']), 'en');
+  assert.equal(detectLanguage(['zh-TW', 'pl']), 'en');
+  assert.equal(detectLanguage([], 'pl-PL'), 'pl');
 });
 
 test('one portable file with same version and full license', () => {
@@ -60,7 +62,7 @@ test('one portable file with same version and full license', () => {
   assert.doesNotMatch(staticHtml, /google-site-verification/i);
   assert.doesNotMatch(html, /goatcounter/i);
   assert.match(html, /id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer"/);
-  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
+  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+(?:&amp;v=v\d{3,})?&amp;lang=en"/);
   const indexHtml = read('index.html');
   const fbVerMatch = /https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"'<>]*?(?:\?|&amp;|&)v=(v\d{3,})/.exec(indexHtml);
   if (fbVerMatch) assert.equal(fbVerMatch[1], release, 'feedback ?v= must match version.js (R142)');
@@ -107,9 +109,7 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -166,21 +166,20 @@ test('opening and worker replacement keep the installed release until a manual r
   assert.equal(installed,3);
 });
 
-test('only a click checks for updates and work in progress prevents a reload', async () => {
-  for (const busy of [false,true]) {
+test('only a click checks for updates and reloads only when dialog is open', async () => {
+  for (const dialogOpen of [true, false]) {
     let checks = 0, reloads = 0;
     const hint = {dataset:{text:"browserUpdates"}};
-    const elements = {update:{}, updateStatus:{dataset:{}}, language:{addEventListener(){}},
-      trash:{disabled:!busy}, undo:{disabled:true}};
+    const elements = {update:{}, updateStatus:{dataset:{}}, language:{addEventListener(){}}};
     const document = {documentElement:{lang:'en'}, visibilityState:'visible',
-      getElementById:id => elements[id], querySelector:q => q==='[data-text="browserUpdates"]' ? hint : q==='dialog' ? {open:true} : null};
+      getElementById:id => elements[id], querySelector:q => q==='[data-text="browserUpdates"]' ? hint : q==='dialog' ? {open:dialogOpen} : null};
     const active = {postMessage(message,[port]) {
       assert.equal(message,'check-and-update');
       checks++;
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009',
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -188,7 +187,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
     assert.equal(checks,0);
     await elements.update.onclick();
     assert.equal(checks,1);
-    assert.equal(reloads,busy ? 0 : 1);
+    assert.equal(reloads,dialogOpen ? 1 : 0);
     assert.equal(elements.updateStatus.textContent,messages.en.updated);
   }
 });
@@ -200,13 +199,11 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names cover all 18 languages', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.deepEqual(Object.keys(names).sort(),
+    'en zh-TW zh-CN ja ko es pt fr de it ru tr ar hi bn id vi th'.split(' ').sort());
+  validateDirectoryNames(names, 'pl-l4-chorobowe');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{
@@ -369,4 +366,52 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('Polish L4 LAW_META, 13.71% conservation, 33/14d split, Art. 45 floor and Date.UTC checks', () => {
+  assert.equal(calc.LAW_META.region, 'PL');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.equal(calc.isLawReviewDue(calc.LAW_META, '2026-12-28'), false);
+  assert.equal(calc.isLawReviewDue(calc.LAW_META, '2027-01-02'), true);
+
+  // Standard 8,000.00 PLN gross, 10 days, 80%, under 50
+  const r1 = calc.calculateL4({ avgGrossGrosze: 800000, leaveDays: 10, ratePct: 80, age50Plus: false, priorUsedDays: 0 });
+  assert.equal(r1.zusDeductedGrosze + r1.baseGrosze, 800000);
+  assert.equal(r1.zusDeductedGrosze, 109680);
+  assert.equal(r1.baseGrosze, 690320); // 6,903.20 PLN
+  assert.equal(r1.daily100Grosze, 23011); // 6903.20 / 30 = 230.1066 -> 230.11 PLN
+  assert.equal(r1.dailyBenefitGrosze, 18409); // 230.11 * 0.8 = 184.088 -> 184.09 PLN
+  assert.equal(r1.employerDays, 10);
+  assert.equal(r1.zusDays, 0);
+  assert.equal(r1.totalGrossGrosze, 184090);
+  assert.equal(r1.employerGrossGrosze + r1.zusGrossGrosze, r1.totalGrossGrosze);
+
+  // 40-day leave with 5 prior days used (<50 -> 28d employer left + 12d ZUS)
+  const r2 = calc.calculateL4({ avgGrossGrosze: 920000, leaveDays: 40, ratePct: 80, age50Plus: false, priorUsedDays: 5 });
+  assert.equal(r2.employerDays, 28);
+  assert.equal(r2.zusDays, 12);
+  assert.equal(r2.employerDays + r2.zusDays, 40);
+  assert.equal(r2.employerGrossGrosze + r2.zusGrossGrosze, r2.totalGrossGrosze);
+
+  // Age >= 50 -> 14d employer cap, 100% pregnancy/accident
+  const r3 = calc.calculateL4({ avgGrossGrosze: 700000, leaveDays: 20, ratePct: 100, age50Plus: true, priorUsedDays: 2 });
+  assert.equal(r3.employerCap, 14);
+  assert.equal(r3.employerDays, 12);
+  assert.equal(r3.zusDays, 8);
+  assert.equal(r3.dailyBenefitGrosze, r3.daily100Grosze);
+
+  // Art. 45 2026 minimum base floor: 4,806 PLN gross -> 4,147.10 PLN base
+  const rFloor = calc.calculateL4({ avgGrossGrosze: 350000, leaveDays: 5, applyMinFloor: true, minWageYear: 2026, ftePct: 100 });
+  assert.equal(rFloor.minFloorTriggered, true);
+  assert.equal(rFloor.baseGrosze, 414710);
+
+  // 12-month breakdown average & Date.UTC DST-proof day count (across PL March DST jump)
+  const dstDays = calc.countInclusiveDaysUtc('2026-03-27', '2026-03-31');
+  assert.equal(dstDays, 5);
+  assert.equal(calc.countInclusiveDaysUtc('2026-03-31', '2026-03-27'), null);
+
+  const avg = calc.computeAverageMonthlyGrossGrosze([600000, 600000, 900000, null]);
+  assert.equal(avg, 700000);
+  assert.equal(calc.parsePlnToGrosze('8 450,50'), 845050);
+  assert.equal(calc.parsePlnToGrosze(-100), 0);
 });

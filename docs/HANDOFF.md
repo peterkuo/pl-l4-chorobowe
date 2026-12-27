@@ -1,41 +1,51 @@
 # pl-l4-chorobowe 接手紀錄
 
-## 施工前查核與適用條件
+## 當前發布與交接狀態（2026-12-28）
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **專案版本**：`v001 · Beta`（`version.js` 為 `v001`；`data-region="PL"`，**(A) 類波蘭地區限定**；雙語 `[pl, en]`）。
+- **當前狀態**：✅ **已完成開發、全套硬防線與獨立唯讀「評審團 2.1」複驗（94 / 100），已完成乾淨本機 Git 提交與 Local 清單登記並釋放鎖**。
+- **GH 單線發布待辦**：**待 GH 發布員統一建倉、推送 `origin/main`、啟用 GitHub Pages 與投遞 `directory-queue`（依 `R162` + `R181`，本開發對話未執行 `gh repo create` 或 `git push`）**。
 
-## 預覽編號
+## 獨立唯讀「評審團 2.1」驗收紀錄
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **第一輪（88 / 100）**：指出 2 項 P1（填寫 12 個月明細未自動啟用月平均計算；`Reset` Toast Undo 僅 2.6s、Toast 錨定底部且 `.toast-undo` 高度 36px）與 1 項 P2（彈窗無吸頂關閉鈕、`Calc` 分頁 `shRatio = 1.61`、職場工傷口徑補註與日期防呆），均已於第一輪全數修繕。
+- **第二輪複驗（94 / 100 · PASS 放行）**：
+  - 維度分數：視覺品味 94 / 80/20 資訊密度 95 / 手機手感 94 / 法規與運算嚴謹度 93。
+  - 合規底線 8/8 全綠：`R105`、`R110`、`R099`、`R053`、`R127`、`R130`、`R170`、`R203` 全數 PASS，**零 P0 / 零 P1**。
+  - 實機指標：`1280×800` `shRatio = 1.07`、`header = 44px`；`390×844` Calc `shRatio = 1.48`、Sheet `shRatio = 1.34`、`header = 44px`、零水平溢位。
+  - 留存 P2 項目（供 `v002` 參考）：① 啟用 12 個月明細時將算得均值同步顯示於 `#grossInput`；② 桌機 `1280×800` 再微縮 ~56px 達 `shRatio ≈ 1.00`；③ 非輸入區支援 `?` 快捷鍵與 `> 366` 天區間夾緊提示。
 
-## 歷史版本
+## 自動化硬防線驗證紀錄
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- `node tools/prepare-preview.mjs`：產出 `v001` 與同步 `offline.html`。
+- `node --test tools/verify.mjs`：**20 / 20 全數通過**（含 `(A)` PL 雙語回退、`LAW_META`、13.71% 零尾差守恆、33/14 天雇主/ZUS 拆分、Art. 45 2026 最低基數 4,147.10 PLN、`Date.UTC()` 跨夏令時天數、18 語 `directory-names.json`、`offline.html` 白名單）。
+- `node ../webapp-kit/tools/stability-lint.mjs pl-l4-chorobowe --strict`：**0 error(s), 0 warn(s)**。
+- `node ../webapp-kit/tools/stability-smoke.mjs pl-l4-chorobowe`：**8 / 8 關全綠**。
 
-## 正式站瀏覽統計
+## 公開清單 18 語系一句話簡介草稿（R040）
 
-- 使用 taione 的 GoatCounter，限定正式站 /pl-l4-chorobowe/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+> 對應 `tools/directory-names.json` 之 18 語系簡短名稱，供公開清單（`webApps`）上架使用（註明適用地區 Poland / PL）：
 
-## 共用測試清單
+- `en`: Calculate Poland L4 sick leave pay (80% / 100%, −13.71% ZUS, 33/14-day employer vs ZUS split) offline. (Poland)
+- `zh-TW`: 離線試算波蘭病假 L4 給付（80%／100%、扣 13.71% ZUS 社保、前 33/14 天雇主與 ZUS 分帳）。（適用波蘭）
+- `zh-CN`: 离线计算波兰病假 L4 津贴（80% / 100%、扣 13.71% ZUS 社保、前 33/14 天雇主与 ZUS 分摊）。（适用波兰）
+- `ja`: ポーランドの病欠 L4 給付金（80%／100%、ZUS 13.71% 控除、雇用主 33/14 日と ZUS 分担）をオフライン試算。（ポーランド対象）
+- `ko`: 폴란드 병가 L4 급여(80%/100%, ZUS 13.71% 공제, 고용주 33/14일·ZUS 분담)를 오프라인에서 계산합니다. (폴란드)
+- `es`: Calcula offline la baja médica L4 en Polonia (80%/100%, −13,71% ZUS y reparto 33/14 días empresa/ZUS). (Polonia)
+- `pt`: Calcule offline a licença médica L4 na Polónia (80%/100%, −13,71% ZUS e divisão 33/14 dias). (Polónia)
+- `fr`: Calculez hors ligne les indemnités d'arrêt maladie L4 en Pologne (80 %/100 %, −13,71 % ZUS, 33/14 j). (Pologne)
+- `de`: Polnisches L4-Krankengeld offline berechnen (80 %/100 %, −13,71 % ZUS, 33/14-Tage-Aufteilung). (Polen)
+- `it`: Calcola offline l'indennità di malattia L4 in Polonia (80%/100%, −13,71% ZUS, 33/14 giorni). (Polonia)
+- `ru`: Офлайн-расчёт больничного L4 в Польше (80%/100%, вычет 13,71% ZUS, 33/14 дней работодатель/ZUS). (Польша)
+- `tr`: Polonya L4 hastalık izni ödemesini (%80/%100, %13,71 ZUS kesintisi, 33/14 gün işveren/ZUS) çevrimdışı hesaplayın. (Polonya)
+- `ar`: احسب أجر الإجازة المرضية L4 في بولندا دون اتصال (80%/100%، خصم 13.71% ZUS، تقسيم 33/14 يومًا). (بولندا)
+- `hi`: पोलैंड L4 बीमारी अवकाश वेतन (80%/100%, 13.71% ZUS कटौती, 33/14 दिन विभाजन) ऑफ़लाइन गणना करें। (पोलैंड)
+- `bn`: পোল্যান্ডের L4 অসুস্থতাজনিত ছুটি ভাতা (80%/100%, 13.71% ZUS, 33/14 দিন বিভাজন) অফলাইনে হিসাব করুন। (পোল্যান্ড)
+- `id`: Hitung tunjangan cuti sakit L4 Polandia secara luring (80%/100%, −13,71% ZUS, pembagian 33/14 hari). (Polandia)
+- `vi`: Tính trợ cấp nghỉ ốm L4 tại Ba Lan ngoại tuyến (80%/100%, trừ 13,71% ZUS, chia 33/14 ngày). (Ba Lan)
+- `th`: คำนวณค่าจ้างลาป่วย L4 ของโปแลนด์แบบออฟไลน์ (80%/100%, หัก 13.71% ZUS, แบ่งจ่าย 33/14 วัน) (โปแลนด์)
 
-依 webapp-kit 的 publishing.md 把 pl-l4-chorobowe 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+## 已知實測範圍與待測項目
 
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- **已完成**：Windows 無頭 Edge（`1280×800` 桌機、`390×844` 手機直向與 `844×390` 橫向、`stability-smoke` 8 關、`offline.html` 單檔建置與離線隔離檢查）。
+- **待實機驗證**：iPhone / iPad Safari、Android Chrome 實機加入主畫面與實體 A4 列印；摘除 `Beta` 轉正式版前補齊全 18 語 UI 並過 `PERSONA-QA`。
