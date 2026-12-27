@@ -49,3 +49,11 @@
 
 - **已完成**：Windows 無頭 Edge（`1280×800` 桌機、`390×844` 手機直向與 `844×390` 橫向、`stability-smoke` 8 關、`offline.html` 單檔建置與離線隔離檢查）。
 - **待實機驗證**：iPhone / iPad Safari、Android Chrome 實機加入主畫面與實體 A4 列印；摘除 `Beta` 轉正式版前補齊全 18 語 UI 並過 `PERSONA-QA`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T16:58:59.718Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/pl-l4-chorobowe（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/pl-l4-chorobowe/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs pl-l4-chorobowe --sync --queue` 投遞至 `webApps` 待合批收錄。
