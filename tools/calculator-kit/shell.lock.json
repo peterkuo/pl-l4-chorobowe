@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "pl-l4-chorobowe",
+  "defaultLang": "pl",
+  "accent": "#b91c1c",
+  "accentSoft": "#fef2f2",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "cf249130f99ac05fbf8dcde12393a88ea0877f1de7f68d5fc73187b1a65044de",
+    "site.js": "e1e9a2a59a5146ad1fe3a36c35e12f712b3b037bd747f0bc87d32fc43da57425",
+    "download.js": "90738f8e307135c53bf0fb5fa7250f8208753863ce635e422e17311323819db7",
+    "style.css": "5a6c8a1730b69ee704306ce666df4b452930e2cb09b3f3e3f8326e9b115a6dbf"
+  }
+}

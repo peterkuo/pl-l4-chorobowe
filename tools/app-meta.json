@@ -1,0 +1,64 @@
+{
+  "slug": "pl-l4-chorobowe",
+  "region": "PL",
+  "modelFamily": "M06",
+  "defaultLang": "pl",
+  "themeColor": "#b91c1c",
+  "bgColor": "#f6f4ef",
+  "displayNameEn": "Poland L4 Sick Leave Pay Calculator (2026)",
+  "displayNameZh": "波蘭病假 L4 給付 2026 試算",
+  "shortName": "PL L4 Sick Pay 2026",
+  "descriptionEn": "Calculate Polish L4 sick leave pay (wynagrodzenie i zasiłek chorobowy) under 2026 ZUS and Art. 92 KP rules: −13.71% employee ZUS, 80% standard or 100% pregnancy/accident rate, and 33/14-day employer vs ZUS split offline.",
+  "langs": ["pl", "en", "zh-TW"],
+  "presets": {
+    "standard10": {
+      "avg12mGrossPln": "8000.00",
+      "sickDays": "10",
+      "rateCategory": "standard_80",
+      "age50OrOlder": "false"
+    },
+    "minWage2026": {
+      "avg12mGrossPln": "4806.00",
+      "sickDays": "14",
+      "rateCategory": "standard_80",
+      "age50OrOlder": "false"
+    },
+    "pregnancy100": {
+      "avg12mGrossPln": "10000.00",
+      "sickDays": "10",
+      "rateCategory": "full_100",
+      "age50OrOlder": "false"
+    },
+    "age50Split": {
+      "avg12mGrossPln": "10000.00",
+      "sickDays": "40",
+      "rateCategory": "standard_80",
+      "age50OrOlder": "true"
+    }
+  },
+  "directoryNames": {
+    "en": "PL Sick Leave L4 Pay Calc (Poland)",
+    "zh-TW": "波蘭病假 L4 給付試算（波蘭）",
+    "zh-CN": "波兰病假 L4 津贴计算（波兰）",
+    "ja": "ポーランド病欠 L4 給付計算（ポーランド）",
+    "ko": "폴란드 병가 L4 급여 계산기（폴란드）",
+    "es": "Baja médica L4 en Polonia (PL)",
+    "pt": "Licença médica L4 na Polónia (PL)",
+    "fr": "Arrêt maladie L4 Pologne (PL)",
+    "de": "L4 Krankengeld-Rechner Polen (PL)",
+    "it": "Indennità malattia L4 Polonia (PL)",
+    "ru": "Больничный L4 в Польше (PL)",
+    "tr": "Polonya L4 Hastalık İzni Hesabı (PL)",
+    "ar": "حاسبة إجازة مرضية L4 بولندا (PL)",
+    "hi": "पोलैंड L4 बीमारी अवकाश वेतन कैलकुलेटर (PL)",
+    "bn": "পোল্যান্ড L4 অসুস্থতাজনিত ছুটি ক্যালকুলেটর (PL)",
+    "id": "Kalkulator Cuti Sakit L4 Polandia (PL)",
+    "vi": "Tính lương nghỉ ốm L4 Ba Lan (PL)",
+    "th": "คำนวณค่าจ้างลาป่วย L4 โปแลนด์ (PL)"
+  },
+  "lawScopeZh": "波蘭 2026 病假 L4 給付試算（ZUS −13.71% 社會保險扣除、80% 一般病假／100% 懷孕或工傷、前 33 天／50 歲以上前 14 天雇主給付與 ZUS 接手拆分、9% NFZ 健保費）之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "波蘭 2026 L4 病假給付即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（L4 總給付、日額與雇主／ZUS 天數拆分）與完整明細",
+  "phoneReasonZh": "行動裝置快速確認 2026 ZUS 病假給付日額、總額與雇主／ZUS 負擔天數",
+  "desktopReasonZh": "桌面瀏覽器核對 2026 ZUS 與 Kodeks pracy Art. 92 計算明細、CSV 匯出與 A4 列印存檔"
+}
